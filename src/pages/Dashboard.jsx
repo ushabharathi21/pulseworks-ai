@@ -1,23 +1,8 @@
-
-import { useState } from "react";
-
-import Navbar from "../components/Navbar";
-import Sidebar from "../components/Sidebar";
 import TaskCard from "../components/TaskCard";
 import TaskForm from "../components/TaskForm";
+import QuoteWidget from "../components/QuoteWidget";
 
-function Dashboard() {
-  const [activePage, setActivePage] = useState("dashboard");
-
-  const [tasks, setTasks] = useState([]);
-
-  function handleTaskCreated(newTask) {
-    setTasks((previousTasks) => [
-      ...previousTasks,
-      newTask,
-    ]);
-  }
-
+function Dashboard({ tasks, onTaskCreated }) {
   const totalTasks = tasks.length;
 
   const completedTasks = tasks.filter(
@@ -32,165 +17,59 @@ function Dashboard() {
     (task) => task.status === "Pending"
   ).length;
 
-  const visibleTasks =
-    activePage === "pending"
-      ? tasks.filter((task) => task.status === "Pending")
-      : tasks;
-
   return (
-    <div>
-      <Navbar />
+    <main className="dashboard-content">
+      <h1>Welcome back! 👋</h1>
+      <p>Here's your workspace overview.</p>
 
-      <div className="dashboard-layout">
+      {/* External API Quote */}
+      <QuoteWidget />
 
-        <Sidebar
-          activePage={activePage}
-          onNavigate={setActivePage}
-        />
+      {/* Task Statistics */}
+      <div className="stats">
+        <div className="stat-card">
+          <h2>{totalTasks}</h2>
+          <p>Total Tasks</p>
+        </div>
 
-        <main className="dashboard-content">
+        <div className="stat-card">
+          <h2>{completedTasks}</h2>
+          <p>Completed</p>
+        </div>
 
-          {/* Dashboard Page */}
+        <div className="stat-card">
+          <h2>{inProgressTasks}</h2>
+          <p>In Progress</p>
+        </div>
 
-          {activePage === "dashboard" && (
-            <>
-              <h1>Welcome back! 👋</h1>
-
-              <p>Here's your workspace overview.</p>
-
-              <div className="stats">
-
-                <div className="stat-card">
-                  <h2>{totalTasks}</h2>
-                  <p>Total Tasks</p>
-                </div>
-
-                <div className="stat-card">
-                  <h2>{completedTasks}</h2>
-                  <p>Completed</p>
-                </div>
-
-                <div className="stat-card">
-                  <h2>{inProgressTasks}</h2>
-                  <p>In Progress</p>
-                </div>
-
-                <div className="stat-card">
-                  <h2>{pendingTasks}</h2>
-                  <p>Pending</p>
-                </div>
-
-              </div>
-
-              <TaskForm
-                onTaskCreated={handleTaskCreated}
-              />
-
-              <h2 className="section-title">My Tasks</h2>
-
-              <div className="task-list">
-                {tasks.length > 0 ? (
-                  tasks.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      title={task.title}
-                      description={task.description}
-                      status={task.status}
-                      priority={task.priority}
-                    />
-                  ))
-                ) : (
-                  <p>No tasks created yet.</p>
-                )}
-              </div>
-            </>
-          )}
-
-          {/* My Tasks Page */}
-
-          {activePage === "tasks" && (
-            <>
-              <h1>My Tasks</h1>
-
-              <p>Manage and track all your tasks.</p>
-
-              <div className="stats">
-
-                <div className="stat-card">
-                  <h2>{totalTasks}</h2>
-                  <p>Total Tasks</p>
-                </div>
-
-                <div className="stat-card">
-                  <h2>{completedTasks}</h2>
-                  <p>Completed Tasks</p>
-                </div>
-
-              </div>
-
-              <h2 className="section-title">All Tasks</h2>
-
-              <div className="task-list">
-                {tasks.length > 0 ? (
-                  tasks.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      title={task.title}
-                      description={task.description}
-                      status={task.status}
-                      priority={task.priority}
-                    />
-                  ))
-                ) : (
-                  <p>No tasks available.</p>
-                )}
-              </div>
-            </>
-          )}
-
-          {/* Pending Page */}
-
-          {activePage === "pending" && (
-            <>
-              <h1>Pending Tasks</h1>
-
-              <p>Tasks waiting for completion.</p>
-
-              <div className="stats">
-
-                <div className="stat-card">
-                  <h2>{pendingTasks}</h2>
-                  <p>Pending Tasks</p>
-                </div>
-
-              </div>
-
-              <h2 className="section-title">
-                Your Pending Tasks
-              </h2>
-
-              <div className="task-list">
-                {visibleTasks.length > 0 ? (
-                  visibleTasks.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      title={task.title}
-                      description={task.description}
-                      status={task.status}
-                      priority={task.priority}
-                    />
-                  ))
-                ) : (
-                  <p>No pending tasks.</p>
-                )}
-              </div>
-            </>
-          )}
-
-        </main>
-
+        <div className="stat-card">
+          <h2>{pendingTasks}</h2>
+          <p>Pending</p>
+        </div>
       </div>
-    </div>
+
+      {/* Create New Task */}
+      <TaskForm onTaskCreated={onTaskCreated} />
+
+      {/* Display Tasks */}
+      <h2 className="section-title">My Tasks</h2>
+
+      <div className="task-list">
+        {tasks.length > 0 ? (
+          tasks.map((task) => (
+            <TaskCard
+              key={task.id}
+              title={task.title}
+              description={task.description}
+              status={task.status}
+              priority={task.priority}
+            />
+          ))
+        ) : (
+          <p>No tasks created yet.</p>
+        )}
+      </div>
+    </main>
   );
 }
 

@@ -2,14 +2,38 @@
 import {
   LayoutDashboard,
   CheckSquare,
-  Clock
+  ChartNoAxesColumn,
+  Settings
 } from "lucide-react";
 
-function Sidebar({ activePage, onNavigate }) {
+import { NavLink } from "react-router-dom";
+
+function Sidebar() {
   const menuItems = [
-    { id: "dashboard", name: "Dashboard", icon: LayoutDashboard },
-    { id: "tasks", name: "My Tasks", icon: CheckSquare },
-    { id: "pending", name: "Pending", icon: Clock }
+    {
+      id: "dashboard",
+      name: "Dashboard",
+      path: "/",
+      icon: LayoutDashboard
+    },
+    {
+      id: "tasks",
+      name: "My Tasks",
+      path: "/tasks",
+      icon: CheckSquare
+    },
+    {
+      id: "analytics",
+      name: "Analytics",
+      path: "/analytics",
+      icon: ChartNoAxesColumn
+    },
+    {
+      id: "settings",
+      name: "Settings",
+      path: "/settings",
+      icon: Settings
+    }
   ];
 
   return (
@@ -20,18 +44,17 @@ function Sidebar({ activePage, onNavigate }) {
         const Icon = item.icon;
 
         return (
-          <a
+          <NavLink
             key={item.id}
-            href="#"
-            className={activePage === item.id ? "active" : ""}
-            onClick={(event) => {
-              event.preventDefault();
-              onNavigate(item.id);
-            }}
+            to={item.path}
+            end={item.path === "/"}
+            className={({ isActive }) =>
+              isActive ? "active" : ""
+            }
           >
             <Icon size={18} />
             {item.name}
-          </a>
+          </NavLink>
         );
       })}
     </aside>
