@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { z } from "zod";
 
@@ -30,6 +29,8 @@ function TaskForm({ onTaskCreated }) {
   });
 
   const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -40,7 +41,7 @@ function TaskForm({ onTaskCreated }) {
     }));
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     const result = taskSchema.safeParse(formData);
@@ -56,19 +57,29 @@ function TaskForm({ onTaskCreated }) {
       return;
     }
 
-    onTaskCreated({
-      ...result.data,
-      id: Date.now(),
-    });
+    try {
+      setLoading(true);
+      setErrors({});
+      setServerError("");
 
-    setFormData({
-      title: "",
-      description: "",
-      priority: "Medium",
-      status: "Pending",
-    });
+      await onTaskCreated(result.data);
 
-    setErrors({});
+      setFormData({
+        title: "",
+        description: "",
+        priority: "Medium",
+        status: "Pending",
+      });
+    } catch (error) {
+      console.error("Task creation failed:", error);
+
+      setServerError(
+        error.response?.data?.message ||
+        "Unable to create task. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -130,8 +141,16 @@ function TaskForm({ onTaskCreated }) {
         </div>
       </div>
 
-      <button type="submit" className="create-button">
-        + Create Task
+      {serverError && (
+        <p className="error">{serverError}</p>
+      )}
+
+      <button
+        type="submit"
+        className="create-button"
+        disabled={loading}
+      >
+        {loading ? "Creating..." : "+ Create Task"}
       </button>
     </form>
   );

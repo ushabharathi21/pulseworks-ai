@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import SystemBanner from "./components/SystemBanner";
@@ -10,17 +10,59 @@ import Tasks from "./pages/Tasks";
 import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
 
+import api from "./api/api";
+
 function App() {
   const [tasks, setTasks] = useState([]);
+  const [backendStatus, setBackendStatus] = useState("Checking...");
 
-  function handleTaskCreated(newTask) {
-    setTasks((previousTasks) => [...previousTasks, newTask]);
+  // Check backend and fetch saved tasks
+  useEffect(() => {
+    const initializeApp = async () => {
+      try {
+        const healthResponse = await api.get("/health");
+        setBackendStatus(healthResponse.data.message);
+
+        const tasksResponse = await api.get("/tasks");
+        setTasks(tasksResponse.data.data);
+      } catch (error) {
+        console.error("Backend connection error:", error);
+        setBackendStatus("Backend connection failed");
+      }
+    };
+
+    initializeApp();
+  }, []);
+
+  // Create task in MongoDB
+  async function handleTaskCreated(newTask) {
+    const response = await api.post("/tasks", newTask);
+
+    const savedTask = response.data.data;
+
+    setTasks((previousTasks) => [
+      savedTask,
+      ...previousTasks,
+    ]);
+
+    return savedTask;
   }
 
   return (
     <BrowserRouter>
       <SystemBanner />
       <Navbar />
+
+      <div
+        style={{
+          padding: "8px 20px",
+          fontSize: "13px",
+          background: "#e8f5e9",
+          color: "#2e7d32",
+        }}
+      >
+        Backend Status: {backendStatus}
+      </div>
 
       <div className="dashboard-layout">
         <Sidebar />
@@ -35,6 +77,7 @@ function App() {
               />
             }
           />
+
           <Route
             path="/tasks"
             element={
@@ -44,10 +87,12 @@ function App() {
               />
             }
           />
+
           <Route
             path="/analytics"
             element={<Analytics tasks={tasks} />}
           />
+
           <Route path="/settings" element={<Settings />} />
         </Routes>
       </div>
