@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 
@@ -10,6 +11,10 @@ const {
 } = require("../controllers/taskController");
 
 const upload = require("../middleware/upload");
+const { protect } = require("../middleware/authMiddleware");
+
+// All task routes require login
+router.use(protect);
 
 // GET all tasks and POST a new task
 router.route("/")
