@@ -34,9 +34,21 @@ function App() {
     initializeApp();
   }, []);
 
-  // Create task in MongoDB
+  // Create task in MongoDB with optional image attachment
   async function handleTaskCreated(newTask) {
-    const response = await api.post("/tasks", newTask);
+    const formData = new FormData();
+
+    formData.append("title", newTask.title);
+    formData.append("description", newTask.description);
+    formData.append("priority", newTask.priority);
+    formData.append("status", newTask.status);
+
+    // Attach image if selected
+    if (newTask.attachment) {
+      formData.append("attachment", newTask.attachment);
+    }
+
+    const response = await api.post("/tasks", formData);
 
     const savedTask = response.data.data;
 
@@ -93,7 +105,10 @@ function App() {
             element={<Analytics tasks={tasks} />}
           />
 
-          <Route path="/settings" element={<Settings />} />
+          <Route
+            path="/settings"
+            element={<Settings />}
+          />
         </Routes>
       </div>
     </BrowserRouter>

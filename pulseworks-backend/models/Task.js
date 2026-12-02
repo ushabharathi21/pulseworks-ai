@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const taskSchema = new mongoose.Schema(
@@ -35,6 +34,21 @@ const taskSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
+
+    // Task image attachments
+    attachments: [
+      {
+        url: {
+          type: String,
+          required: true,
+        },
+
+        public_id: {
+          type: String,
+          required: true,
+        },
+      },
+    ],
   },
   {
     timestamps: true,

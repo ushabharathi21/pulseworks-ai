@@ -1,4 +1,22 @@
 const Task = require("../models/Task");
+const cloudinary = require("../config/cloudinary");
+
+// Helper: Upload image to Cloudinary
+const uploadToCloudinary = async (file) => {
+  const base64Image = file.buffer.toString("base64");
+
+  const dataURI = `data:${file.mimetype};base64,${base64Image}`;
+
+  const result = await cloudinary.uploader.upload(dataURI, {
+    folder: "pulseworks/tasks",
+    resource_type: "image",
+  });
+
+  return {
+    url: result.secure_url,
+    public_id: result.public_id,
+  };
+};
 
 // @desc    Get all tasks
 // @route   GET /api/tasks
@@ -38,17 +56,25 @@ const getTask = async (req, res, next) => {
   }
 };
 
-// @desc    Create a task
+// @desc    Create a task with optional attachment
 // @route   POST /api/tasks
 const createTask = async (req, res, next) => {
   try {
     const { title, description, priority, status } = req.body;
+
+    const attachments = [];
+
+    if (req.file) {
+      const uploadedImage = await uploadToCloudinary(req.file);
+      attachments.push(uploadedImage);
+    }
 
     const task = await Task.create({
       title,
       description,
       priority,
       status,
+      attachments,
     });
 
     res.status(201).json({
@@ -61,27 +87,11 @@ const createTask = async (req, res, next) => {
   }
 };
 
-// @desc    Update a task
+// @desc    Update a task with optional attachment
 // @route   PATCH /api/tasks/:id
 const updateTask = async (req, res, next) => {
   try {
-    const allowedFields = ["title", "description", "priority", "status"];
-    const updates = {};
-
-    for (const field of allowedFields) {
-      if (req.body[field] !== undefined) {
-        updates[field] = req.body[field];
-      }
-    }
-
-    const task = await Task.findByIdAndUpdate(
-      req.params.id,
-      updates,
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
+    const task = await Task.findById(req.params.id);
 
     if (!task) {
       return res.status(404).json({
@@ -89,6 +99,27 @@ const updateTask = async (req, res, next) => {
         message: "Task not found",
       });
     }
+
+    const allowedFields = [
+      "title",
+      "description",
+      "priority",
+      "status",
+    ];
+
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        task[field] = req.body[field];
+      }
+    }
+
+    if (req.file) {
+      const uploadedImage = await uploadToCloudinary(req.file);
+
+      task.attachments.push(uploadedImage);
+    }
+
+    await task.save();
 
     res.status(200).json({
       success: true,

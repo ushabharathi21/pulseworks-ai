@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { z } from "zod";
 
-// Zod validation schema
 const taskSchema = z.object({
   title: z
     .string()
@@ -28,6 +27,7 @@ function TaskForm({ onTaskCreated }) {
     status: "Pending",
   });
 
+  const [attachment, setAttachment] = useState(null);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -39,6 +39,33 @@ function TaskForm({ onTaskCreated }) {
       ...previous,
       [name]: value,
     }));
+  }
+
+  function handleFileChange(event) {
+    const file = event.target.files[0];
+
+    setServerError("");
+
+    if (!file) {
+      setAttachment(null);
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      setAttachment(null);
+      setServerError("Only image files are allowed!");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setAttachment(null);
+      setServerError("Image size must not exceed 5 MB");
+      event.target.value = "";
+      return;
+    }
+
+    setAttachment(file);
   }
 
   async function handleSubmit(event) {
@@ -62,7 +89,10 @@ function TaskForm({ onTaskCreated }) {
       setErrors({});
       setServerError("");
 
-      await onTaskCreated(result.data);
+      await onTaskCreated({
+        ...result.data,
+        attachment,
+      });
 
       setFormData({
         title: "",
@@ -70,6 +100,13 @@ function TaskForm({ onTaskCreated }) {
         priority: "Medium",
         status: "Pending",
       });
+
+      setAttachment(null);
+
+      const fileInput = document.getElementById("task-attachment");
+      if (fileInput) {
+        fileInput.value = "";
+      }
     } catch (error) {
       console.error("Task creation failed:", error);
 
@@ -139,6 +176,28 @@ function TaskForm({ onTaskCreated }) {
             <option value="Completed">Completed</option>
           </select>
         </div>
+      </div>
+
+      {/* Image Attachment */}
+      <div className="form-group">
+        <label htmlFor="task-attachment">
+          Task Attachment (Optional)
+        </label>
+
+        <input
+          id="task-attachment"
+          type="file"
+          accept="image/*"
+          onChange={handleFileChange}
+        />
+
+        {attachment && (
+          <p>
+            Selected: {attachment.name}
+          </p>
+        )}
+
+        <small>Only images. Maximum size: 5 MB.</small>
       </div>
 
       {serverError && (

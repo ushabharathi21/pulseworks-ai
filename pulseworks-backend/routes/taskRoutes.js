@@ -9,15 +9,17 @@ const {
   deleteTask,
 } = require("../controllers/taskController");
 
+const upload = require("../middleware/upload");
+
 // GET all tasks and POST a new task
 router.route("/")
   .get(getTasks)
-  .post(createTask);
+  .post(upload.single("attachment"), createTask);
 
 // GET, UPDATE and DELETE a specific task
 router.route("/:id")
   .get(getTask)
-  .patch(updateTask)
+  .patch(upload.single("attachment"), updateTask)
   .delete(deleteTask);
 
 module.exports = router;
