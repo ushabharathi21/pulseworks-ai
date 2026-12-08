@@ -3,7 +3,8 @@ import {
   LayoutDashboard,
   CheckSquare,
   ChartNoAxesColumn,
-  Settings
+  Settings,
+  Activity
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
@@ -21,6 +22,12 @@ function Sidebar() {
       name: "My Tasks",
       path: "/tasks",
       icon: CheckSquare
+    },
+    {
+      id: "activity",
+      name: "Live Workspace",
+      path: "/activity",
+      icon: Activity
     },
     {
       id: "analytics",

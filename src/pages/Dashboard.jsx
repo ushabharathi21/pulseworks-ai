@@ -1,6 +1,8 @@
+
 import TaskCard from "../components/TaskCard";
 import TaskForm from "../components/TaskForm";
 import QuoteWidget from "../components/QuoteWidget";
+import ActivityFeed from "../components/ActivityFeed";
 
 function Dashboard({ tasks, onTaskCreated }) {
   const totalTasks = tasks.length;
@@ -20,6 +22,7 @@ function Dashboard({ tasks, onTaskCreated }) {
   return (
     <main className="dashboard-content">
       <h1>Welcome back! 👋</h1>
+
       <p>Here's your workspace overview.</p>
 
       {/* External API Quote */}
@@ -58,7 +61,7 @@ function Dashboard({ tasks, onTaskCreated }) {
         {tasks.length > 0 ? (
           tasks.map((task) => (
             <TaskCard
-              key={task.id}
+              key={task._id}
               title={task.title}
               description={task.description}
               status={task.status}
@@ -69,6 +72,9 @@ function Dashboard({ tasks, onTaskCreated }) {
           <p>No tasks created yet.</p>
         )}
       </div>
+
+      {/* Live Workspace Activity Feed */}
+      <ActivityFeed />
     </main>
   );
 }

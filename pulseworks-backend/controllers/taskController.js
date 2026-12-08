@@ -1,5 +1,6 @@
 
 const Task = require("../models/Task");
+const Activity = require("../models/Activity");
 const cloudinary = require("../config/cloudinary");
 
 // Helper: Upload image to Cloudinary
@@ -19,10 +20,39 @@ const uploadToCloudinary = async (file) => {
   };
 };
 
+// Helper: Save activity and broadcast through Socket.io
+const createAndBroadcastActivity = async (
+  req,
+  action,
+  description,
+  entityId
+) => {
+  const activity = await Activity.create({
+    user: req.user._id,
+    action,
+    description,
+    entityType: "Task",
+    entityId,
+  });
+
+  const populatedActivity = await Activity.findById(activity._id)
+    .populate("user", "name email role");
+
+  const io = req.app.get("io");
+
+  if (io) {
+    io.to(`user:${req.user._id}`).emit(
+      "activity:new",
+      populatedActivity
+    );
+  }
+
+  return populatedActivity;
+};
+
 // GET all tasks
 const getTasks = async (req, res, next) => {
   try {
-    // Admins can view all tasks; members can view only their own
     const filter =
       req.user.role === "admin"
         ? {}
@@ -87,6 +117,14 @@ const createTask = async (req, res, next) => {
       user: req.user._id,
     });
 
+    // Save and broadcast task creation activity
+    await createAndBroadcastActivity(
+      req,
+      "created",
+      `Created task: ${task.title}`,
+      task._id
+    );
+
     res.status(201).json({
       success: true,
       message: "Task created successfully",
@@ -134,6 +172,14 @@ const updateTask = async (req, res, next) => {
 
     await task.save();
 
+    // Save and broadcast task update activity
+    await createAndBroadcastActivity(
+      req,
+      "updated",
+      `Updated task: ${task.title}`,
+      task._id
+    );
+
     res.status(200).json({
       success: true,
       message: "Task updated successfully",
@@ -160,6 +206,14 @@ const deleteTask = async (req, res, next) => {
         message: "Task not found or access denied",
       });
     }
+
+    // Save and broadcast task deletion activity
+    await createAndBroadcastActivity(
+      req,
+      "deleted",
+      `Deleted task: ${task.title}`,
+      task._id
+    );
 
     res.status(200).json({
       success: true,

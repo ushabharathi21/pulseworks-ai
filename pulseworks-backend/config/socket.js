@@ -12,7 +12,7 @@ const initializeSocket = (httpServer) => {
     },
   });
 
-  // Authenticate socket connections using the existing JWT cookie
+  // Authenticate socket connections using JWT cookie
   io.use(async (socket, next) => {
     try {
       const cookieHeader = socket.handshake.headers.cookie;
@@ -35,7 +35,6 @@ const initializeSocket = (httpServer) => {
       }
 
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
       const user = await User.findById(decoded.id);
 
       if (!user) {
@@ -43,15 +42,21 @@ const initializeSocket = (httpServer) => {
       }
 
       socket.user = user;
-
       next();
     } catch (error) {
       next(new Error("Invalid or expired authentication token"));
     }
   });
 
+  // Handle authenticated connections
   io.on("connection", (socket) => {
+    const userRoom = `user:${socket.user._id}`;
+
+    // Join the user's private room
+    socket.join(userRoom);
+
     console.log(`User connected: ${socket.user._id}`);
+    console.log(`Joined room: ${userRoom}`);
 
     socket.on("disconnect", () => {
       console.log(`User disconnected: ${socket.user._id}`);
