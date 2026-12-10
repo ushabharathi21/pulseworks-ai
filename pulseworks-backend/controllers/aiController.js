@@ -1,106 +1,66 @@
+const mongoose = require("mongoose");
+const Task = require("../models/Task");
+const { summarizeTask: generateSummary } = require("../services/aiService");
+
+// Generate an AI summary for an authenticated user's task
 const summarizeTask = async (req, res) => {
   try {
-    const { title, description, priority, status } = req.body;
+    const { taskId } = req.params;
 
-    // Validate input
-    if (!title || !description) {
+    // Validate task ID
+    if (!mongoose.Types.ObjectId.isValid(taskId)) {
       return res.status(400).json({
         success: false,
-        message: "Task title and description are required",
+        message: "Invalid task ID",
       });
     }
 
-    if (
-      typeof title !== "string" ||
-      typeof description !== "string" ||
-      title.length > 200 ||
-      description.length > 3000
-    ) {
+    // Find task belonging to the logged-in user
+    const task = await Task.findOne({
+      _id: taskId,
+      user: req.user._id,
+    });
+
+    if (!task) {
+      return res.status(404).json({
+        success: false,
+        message: "Task not found or you do not have permission to access it",
+      });
+    }
+
+    if (!task.description || !task.description.trim()) {
       return res.status(400).json({
         success: false,
-        message: "Invalid task details or input too long",
+        message: "Task description is required for AI summarization",
       });
     }
 
-    // Check API configuration
-    if (!process.env.OPENROUTER_API_KEY) {
-      return res.status(500).json({
-        success: false,
-        message: "OpenRouter API key is not configured",
-      });
-    }
+    // Prepare task details for AI
+    const taskContent = `
+      Title: ${task.title}
+      Description: ${task.description}
+      Priority: ${task.priority}
+      Status: ${task.status}
+    `;
 
-    // Send request to OpenRouter
-    const response = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini",
-          messages: [
-            {
-              role: "system",
-              content:
-                "You are a task management assistant. Generate concise, clear summaries of tasks. Include the main objective, important details, and suggested next action. Do not invent information.",
-            },
-            {
-              role: "user",
-              content: `
-                Summarize this task:
-
-                Title: ${title}
-                Description: ${description}
-                Priority: ${priority || "Not specified"}
-                Status: ${status || "Not specified"}
-
-                Provide a short and useful summary.
-              `,
-            },
-          ],
-          temperature: 0.5,
-          max_tokens: 250,
-        }),
-      }
-    );
-
-    const data = await response.json();
-
-    // Handle OpenRouter errors
-    if (!response.ok) {
-      console.error("OpenRouter error:", data);
-
-      return res.status(502).json({
-        success: false,
-        message: "AI summarization service is currently unavailable",
-      });
-    }
-
-    const summary = data.choices?.[0]?.message?.content;
-
-    if (!summary) {
-      return res.status(502).json({
-        success: false,
-        message: "AI did not return a valid summary",
-      });
-    }
+    // Generate summary using OpenRouter service
+    const summary = await generateSummary(taskContent);
 
     return res.status(200).json({
       success: true,
       message: "Task summarized successfully",
       data: {
-        summary: summary.trim(),
+        taskId: task._id,
+        title: task.title,
+        summary,
       },
     });
   } catch (error) {
     console.error("AI summarization error:", error.message);
 
-    return res.status(500).json({
+    return res.status(502).json({
       success: false,
-      message: "Failed to generate task summary",
+      message: "AI summarization service is currently unavailable",
     });
   }
 };

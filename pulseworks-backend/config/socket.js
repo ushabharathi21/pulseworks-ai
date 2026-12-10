@@ -1,12 +1,16 @@
-
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
 const initializeSocket = (httpServer) => {
+  const allowedOrigins = [
+    process.env.CLIENT_URL,
+    "http://localhost:5173",
+  ].filter(Boolean);
+
   const io = new Server(httpServer, {
     cors: {
-      origin: process.env.CLIENT_URL,
+      origin: allowedOrigins,
       credentials: true,
       methods: ["GET", "POST"],
     },
@@ -52,7 +56,6 @@ const initializeSocket = (httpServer) => {
   io.on("connection", (socket) => {
     const userRoom = `user:${socket.user._id}`;
 
-    // Join the user's private room
     socket.join(userRoom);
 
     console.log(`User connected: ${socket.user._id}`);

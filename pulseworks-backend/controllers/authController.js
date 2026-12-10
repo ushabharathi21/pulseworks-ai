@@ -3,12 +3,16 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 // Cookie configuration
+
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
+  sameSite:
+    process.env.NODE_ENV === "production" ? "none" : "lax",
   maxAge: 24 * 60 * 60 * 1000,
+  path: "/",
 };
+
 
 // Generate JWT
 const generateToken = (userId) => {
@@ -126,7 +130,9 @@ const login = async (req, res, next) => {
 
 // LOGOUT
 const logout = (req, res) => {
-  res.clearCookie("token", cookieOptions);
+  const { maxAge, ...clearCookieOptions } = cookieOptions;
+
+  res.clearCookie("token", clearCookieOptions);
 
   return res.status(200).json({
     success: true,

@@ -153,11 +153,7 @@ function App() {
       formData.append("attachment", newTask.attachment);
     }
 
-    const response = await api.post("/tasks", formData, {
-      headers: {
-        "Content-Type": undefined,
-      },
-    });
+    const response = await api.post("/tasks", formData);
 
     const savedTask = response.data.data;
 

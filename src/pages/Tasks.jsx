@@ -1,3 +1,4 @@
+
 import TaskCard from "../components/TaskCard";
 import TaskForm from "../components/TaskForm";
 
@@ -40,7 +41,8 @@ function Tasks({ tasks, onTaskCreated }) {
         {tasks.length > 0 ? (
           tasks.map((task) => (
             <TaskCard
-              key={task.id}
+              key={task._id || task.id}
+              taskId={task._id || task.id}
               title={task.title}
               description={task.description}
               status={task.status}

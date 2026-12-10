@@ -443,3 +443,45 @@
     padding: 16px;
   }
 }
+
+.ai-summary-button {
+  margin-top: 15px;
+  padding: 10px 16px;
+  background: #635bff;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ai-summary-button:hover {
+  background: #5148e5;
+}
+
+.ai-summary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ai-summary {
+  margin-top: 15px;
+  padding: 15px;
+  background: #f0efff;
+  border-left: 4px solid #635bff;
+  border-radius: 8px;
+}
+
+.ai-summary h4 {
+  margin-top: 0;
+  color: #5148e5;
+}
+
+.ai-summary p {
+  line-height: 1.6;
+}
+
+.ai-error {
+  color: #dc2626;
+  margin-top: 10px;
+}
